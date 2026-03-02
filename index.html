@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AMOSMANIA</title>
+    
+    <link rel="icon" type="image/png" href="char_me.png">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Share Tech Mono', monospace;
+            background-color: #0d0d0d;
+            color: #00ffcc;
+            overflow: hidden; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        #game-container {
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, #1a1a2e 0%, #000000 100%);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #game-container::after {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 100;
+            background-size: 100% 4px, 3px 100%;
+            pointer-events: none; 
+        }
+
+        .screen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.3s ease-in-out;
+            padding: 20px 0 100px 0; 
+            box-sizing: border-box;
+            z-index: 1;
+        }
+
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .active {
+            opacity: 1;
+            pointer-events: auto;
+            z-index: 1;
+        }
+
+        .titles-container {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        @keyframes glitch {
+            0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { text-shadow: -2px 0 #ff00c8, 2px 0 #00ffcc; }
+            20%, 22%, 24%, 55% { text-shadow: none; }
+        }
+
+        h1 { 
+            font-size: 48px; 
+            color: #fff; 
+            margin-bottom: 5px; 
+            text-transform: uppercase; 
+            letter-spacing: 2px;
+            animation: glitch 2.5s infinite alternate;
+        }
+        
+        p { font-size: 20px; margin-bottom: 15px; color: #aaa; }
+        
+        .instruction { 
+            font-size: 16px; 
+            color: #f1c40f; 
+            margin-bottom: 20px; 
+            animation: pulseText 1s infinite; 
+            text-transform: uppercase;
+        }
+
+        @keyframes pulseText {
+            0% { opacity: 0.3; }
+            50% { opacity: 1; }
+            100% { opacity: 0.3; }
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            background: transparent;
+            color: #00ffcc;
+            border: 1px solid #00ffcc;
+            padding: 10px 20px;
+            border-radius: 5px;
+            font-size: 16px;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s;
+            z-index: 5;
+        }
+        
+        .back-btn:hover, .back-btn:active {
+            background: rgba(0, 255, 204, 0.2);
+            box-shadow: 0 0 15px #00ffcc;
+        }
+
+        .carousel {
+            display: flex;
+            width: 100%;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            gap: 25px;
+            padding: 20px 50%;
+            box-sizing: border-box;
+            scrollbar-width: none; 
+            -ms-overflow-style: none; 
+            cursor: grab;
+        }
+        
+        .carousel:active {
+            cursor: grabbing;
+        }
+        
+        .carousel::-webkit-scrollbar { display: none; }
+
+        .carousel-item {
+            flex: 0 0 240px; 
+            scroll-snap-align: center;
+            background-color: rgba(0, 0, 0, 0.6);
+            border: 2px solid #444;
+            border-radius: 10px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            user-select: none;
+            -webkit-user-drag: none; 
+        }
+
+        .carousel-item:hover {
+            border-color: #00ffcc;
+            transform: scale(1.02);
+        }
+
+        .carousel-item:active { transform: scale(0.95); }
+
+        .carousel-item.selected {
+            border-color: #ff00c8;
+            background-color: rgba(255, 0, 200, 0.1);
+            transform: scale(1.08);
+            box-shadow: 0 0 25px rgba(255, 0, 200, 0.4);
+        }
+
+        .carousel-item img {
+            width: 100%;
+            height: 220px; 
+            object-fit: contain;
+            border-radius: 8px;
+            background-color: rgba(255,255,255,0.05);
+            padding: 10px;
+            box-sizing: border-box;
+            pointer-events: none; 
+        }
+
+        .char-item img { object-fit: cover; } 
+
+        .item-label {
+            font-size: 22px;
+            font-weight: bold;
+            color: #fff;
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        @media (min-width: 768px) {
+            .carousel {
+                justify-content: center;
+                padding: 20px;
+                overflow: visible;
+                cursor: default;
+            }
+            .carousel:active {
+                cursor: default;
+            }
+        }
+
+        .bottom-action-area {
+            position: absolute;
+            bottom: 60px;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
+        @keyframes pulseBtn {
+            0% { box-shadow: 0 0 10px #00ffcc; }
+            100% { box-shadow: 0 0 25px #00ffcc, 0 0 10px #00ffcc inset; }
+        }
+
+        .nav-btn {
+            background: #000;
+            color: #00ffcc;
+            border: 2px solid #00ffcc;
+            padding: 15px 50px;
+            border-radius: 5px;
+            font-size: 24px;
+            font-weight: bold;
+            font-family: inherit;
+            text-transform: uppercase;
+            cursor: pointer;
+            display: none; 
+            animation: pulseBtn 1s infinite alternate;
+        }
+        
+        .nav-btn:active { transform: scale(0.95); background: #00ffcc; color: #000; }
+
+        #status-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 30px;
+            box-sizing: border-box;
+            opacity: 0; pointer-events: none; transition: opacity 0.2s;
+            z-index: 50;
+        }
+        #status-overlay.visible { opacity: 1; pointer-events: auto; }
+        
+        #status-title { font-size: 48px; font-weight: bold; margin-bottom: 15px; text-transform: uppercase; }
+        #status-message { font-size: 24px; color: #ddd; margin-bottom: 40px; line-height: 1.5; }
+        
+        .btn-close {
+            background-color: transparent;
+            color: #ff0044;
+            border: 2px solid #ff0044;
+            padding: 15px 40px;
+            border-radius: 5px;
+            font-size: 20px;
+            font-family: inherit;
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(255, 0, 68, 0.4);
+            transition: all 0.2s;
+        }
+        .btn-close:hover { background: rgba(255, 0, 68, 0.2); }
+
+        /* סידור כפתורי הניצחון בטור (אנכי) */
+        .win-actions {
+            display: flex;
+            flex-direction: column; /* שונה מ-row ל-column */
+            align-items: center;
+            gap: 25px; /* מרווח בין האלמנטים בטור */
+            margin-top: 20px;
+        }
+
+        #play-again-btn {
+            background-color: transparent;
+            color: #00ffcc;
+            border: 2px solid #00ffcc;
+            padding: 15px 30px;
+            border-radius: 5px;
+            font-size: 20px;
+            font-weight: bold;
+            font-family: inherit;
+            text-transform: uppercase;
+            cursor: pointer;
+            display: none; 
+            box-shadow: 0 0 15px rgba(0, 255, 204, 0.4);
+            transition: all 0.2s;
+        }
+        #play-again-btn:hover { background: rgba(0, 255, 204, 0.2); }
+
+        #whatsapp-btn {
+            background-color: #25D366;
+            color: white;
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            text-decoration: none;
+            display: none; 
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 0 20px rgba(37, 211, 102, 0.5);
+            transition: all 0.2s;
+            cursor: pointer;
+            border: 2px solid #1ebe5d;
+        }
+        #whatsapp-btn:hover {
+            background-color: #1ebe5d;
+            box-shadow: 0 0 30px rgba(37, 211, 102, 0.8);
+            transform: scale(1.1);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+
+        <div id="setup-screen" class="screen active">
+            <div class="titles-container">
+                <h1>AMOSMANIA</h1>
+                <p>Select Player</p>
+                <div class="instruction">>>> Swipe & Select <<<</div>
+            </div>
+            
+            <div class="carousel" id="char-carousel">
+                <div class="carousel-item char-item" onclick="checkCharacter('wrong1')">
+                    <img src="char_wrong1.png" alt="Wrong">
+                </div>
+                <div class="carousel-item char-item" onclick="checkCharacter('me')">
+                    <img src="char_me.png" alt="Me">
+                </div>
+                <div class="carousel-item char-item" onclick="checkCharacter('wrong2')">
+                    <img src="char_wrong2.png" alt="Wrong">
+                </div>
+                <div class="carousel-item char-item" onclick="checkCharacter('wrong3')">
+                    <img src="char_wrong3.png" alt="Wrong">
+                </div>
+            </div>
+        </div>
+
+        <div id="weapon-screen" class="screen hidden">
+            <button class="back-btn" onclick="goBack('weapon-screen', 'setup-screen')">< Back</button>
+            <div class="titles-container">
+                <h1>AMOSMANIA</h1>
+                <p>Choose Weapon</p>
+                <div class="instruction">>>> Swipe & Select <<<</div>
+            </div>
+
+            <div class="carousel">
+                <div class="carousel-item weapon-item" data-item-id="watergun" onclick="selectItem(this, 'weapon')">
+                    <img src="weapon_watergun.png" alt="Water Gun">
+                </div>
+                <div class="carousel-item weapon-item" data-item-id="ak47" onclick="selectItem(this, 'weapon')">
+                    <img src="weapon_ak47.png" alt="Kalashnikov">
+                </div>
+                <div class="carousel-item weapon-item" data-item-id="knife" onclick="selectItem(this, 'weapon')">
+                    <img src="char_wrong1.png" alt="Plastic Knife" style="opacity: 0.5;">
+                </div>
+            </div>
+
+            <div class="bottom-action-area">
+                <button id="next-btn" class="nav-btn" onclick="goToSquad()">Next</button>
+            </div>
+        </div>
+
+        <div id="squad-screen" class="screen hidden">
+            <button class="back-btn" onclick="goBack('squad-screen', 'weapon-screen')">< Back</button>
+            <div class="titles-container">
+                <h1>AMOSMANIA</h1>
+                <p>Assemble Squad</p>
+                <div class="instruction">>>> Swipe & Select <<<</div>
+            </div>
+
+            <div class="carousel">
+                <div class="carousel-item squad-item" data-item-id="cats" onclick="selectItem(this, 'squad')">
+                    <img src="squad_wrong1.png" alt="Cats">
+                </div>
+                <div class="carousel-item squad-item" data-item-id="team" onclick="selectItem(this, 'squad')">
+                    <img src="item_team.png" alt="Combat Team">
+                    <span class="item-label">צוות שאני בונה</span>
+                </div>
+                <div class="carousel-item squad-item" data-item-id="solo" onclick="selectItem(this, 'squad')">
+                    <img src="char_me.png" alt="Solo">
+                    <span class="item-label">SOLO</span>
+                </div>
+                <div class="carousel-item squad-item" data-item-id="noobs" onclick="selectItem(this, 'squad')">
+                    <img src="squad_wrong2.png" alt="Noobs">
+                </div>
+            </div>
+
+            <div class="bottom-action-area">
+                <button id="action-btn" class="nav-btn" onclick="checkBattleReady()">START</button>
+            </div>
+        </div>
+
+        <div id="status-overlay">
+            <div id="status-title">GAME OVER</div>
+            <div id="status-message">Wrong, try again!</div>
+            
+            <button class="btn-close" onclick="handleCloseOverlay()">RETRY</button>
+            
+            <div class="win-actions">
+                <button id="play-again-btn" onclick="hardReset()">PLAY AGAIN</button>
+                <a id="whatsapp-btn" href="https://wa.me/972523661999?text=GG" target="_blank">
+                    <svg viewBox="0 0 24 24" width="40" height="40" fill="currentColor">
+                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
+                    </svg>
+                </a>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        function addSpacers() {
+            if (window.innerWidth >= 768) {
+                document.querySelectorAll('.spacer').forEach(s => s.remove());
+                return;
+            }
+
+            const carousels = document.querySelectorAll('.carousel');
+            carousels.forEach(carousel => {
+                const spacers = carousel.querySelectorAll('.spacer');
+                spacers.forEach(s => s.remove());
+
+                const item = carousel.querySelector('.carousel-item');
+                if (!item) return;
+                
+                const itemWidth = item.offsetWidth; 
+                
+                const spacerLeft = document.createElement('div');
+                const spacerRight = document.createElement('div');
+                spacerLeft.className = 'spacer';
+                spacerRight.className = 'spacer';
+                spacerLeft.style.flex = '0 0 auto';
+                spacerRight.style.flex = '0 0 auto';
+                
+                const space = (carousel.clientWidth - itemWidth) / 2 - 25; 
+                spacerLeft.style.width = Math.max(0, space) + 'px';
+                spacerRight.style.width = Math.max(0, space) + 'px';
+                
+                carousel.insertBefore(spacerLeft, carousel.firstChild);
+                carousel.appendChild(spacerRight);
+            });
+        }
+        
+        window.addEventListener('load', addSpacers);
+        window.addEventListener('resize', addSpacers);
+
+        let isDown = false;
+        let startX;
+        let scrollLeft;
+        let isDragging = false; 
+
+        const carousels = document.querySelectorAll('.carousel');
+        carousels.forEach(carousel => {
+            carousel.addEventListener('mousedown', (e) => {
+                if (window.innerWidth >= 768) return; 
+                isDown = true;
+                isDragging = false;
+                carousel.style.scrollSnapType = 'none'; 
+                startX = e.pageX - carousel.offsetLeft;
+                scrollLeft = carousel.scrollLeft;
+            });
+            carousel.addEventListener('mouseleave', () => {
+                isDown = false;
+                carousel.style.scrollSnapType = 'x mandatory';
+            });
+            carousel.addEventListener('mouseup', () => {
+                isDown = false;
+                carousel.style.scrollSnapType = 'x mandatory';
+            });
+            carousel.addEventListener('mousemove', (e) => {
+                if (!isDown) return;
+                e.preventDefault();
+                const x = e.pageX - carousel.offsetLeft;
+                const walk = (x - startX) * 2; 
+                
+                if (Math.abs(walk) > 10) {
+                    isDragging = true; 
+                }
+                
+                carousel.scrollLeft = scrollLeft - walk;
+            });
+        });
+
+        let selectedWeapon = null;
+        let selectedSquad = null;
+        let isWinState = false;
+
+        function switchScreen(hideId, showId) {
+            document.getElementById(hideId).classList.remove('active');
+            document.getElementById(hideId).classList.add('hidden');
+            
+            const nextScreen = document.getElementById(showId);
+            nextScreen.classList.remove('hidden');
+            nextScreen.classList.add('active');
+            
+            setTimeout(addSpacers, 50);
+        }
+
+        function goBack(currentId, previousId) {
+            switchScreen(currentId, previousId);
+        }
+
+        function hardReset() {
+            selectedWeapon = null;
+            selectedSquad = null;
+            isWinState = false;
+            
+            document.querySelectorAll('.selected').forEach(el => el.classList.remove('selected'));
+            
+            document.getElementById('next-btn').style.display = 'none';
+            document.getElementById('action-btn').style.display = 'none';
+
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+                screen.classList.add('hidden');
+            });
+            
+            document.getElementById('setup-screen').classList.remove('hidden');
+            document.getElementById('setup-screen').classList.add('active');
+            
+            document.getElementById('status-overlay').classList.remove('visible');
+            
+            setTimeout(addSpacers, 50);
+        }
+
+        function checkCharacter(choice) {
+            if (isDragging) return; 
+            
+            if (choice === 'me') {
+                switchScreen('setup-screen', 'weapon-screen');
+            } else {
+                showOverlay('ERROR', 'Wrong, try again!', '#ff0044', false);
+            }
+        }
+
+        function goToSquad() {
+            switchScreen('weapon-screen', 'squad-screen');
+        }
+
+        function selectItem(element, type) {
+            if (isDragging) return; 
+
+            const items = document.querySelectorAll(`.${type}-item`);
+            items.forEach(item => item.classList.remove('selected'));
+
+            element.classList.add('selected');
+            if (window.innerWidth < 768) {
+                element.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            }
+            
+            if (type === 'weapon') {
+                selectedWeapon = element.getAttribute('data-item-id');
+                document.getElementById('next-btn').style.display = 'inline-block';
+            }
+            if (type === 'squad') {
+                selectedSquad = element.getAttribute('data-item-id');
+                document.getElementById('action-btn').style.display = 'inline-block';
+            }
+        }
+
+        function checkBattleReady() {
+            if (selectedWeapon === 'ak47' && selectedSquad === 'team') {
+                showOverlay('MISSION READY', "Waiting for your update.", '#00ffcc', true);
+            } else {
+                showOverlay('GAME OVER', 'Wrong, try again!', '#ff0044', false);
+            }
+        }
+
+        function showOverlay(titleText, msgText, color, isWin) {
+            isWinState = isWin;
+            const overlay = document.getElementById('status-overlay');
+            const titleEl = document.getElementById('status-title');
+            const btnClose = overlay.querySelector('.btn-close');
+            const btnWa = document.getElementById('whatsapp-btn');
+            const btnPlayAgain = document.getElementById('play-again-btn');
+            
+            titleEl.innerHTML = titleText;
+            titleEl.style.color = color;
+            document.getElementById('status-message').innerHTML = msgText;
+            
+            if(isWin) {
+                btnClose.style.display = 'none'; 
+                btnWa.style.display = 'flex'; 
+                btnPlayAgain.style.display = 'inline-block';
+                titleEl.style.textShadow = '0 0 20px #00ffcc';
+            } else {
+                btnClose.style.display = 'inline-block';
+                btnWa.style.display = 'none'; 
+                btnPlayAgain.style.display = 'none';
+                titleEl.style.textShadow = '0 0 20px #ff0044';
+            }
+
+            overlay.classList.add('visible');
+        }
+
+        function handleCloseOverlay() {
+            if (!isWinState) {
+                hardReset(); 
+            } else {
+                document.getElementById('status-overlay').classList.remove('visible');
+            }
+        }
+    </script>
+</body>
+</html>
